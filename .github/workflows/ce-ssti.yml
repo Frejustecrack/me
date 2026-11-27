@@ -1,4 +1,4 @@
-name: chainextend-recon
+name: chainextend-ssti
 on:
   push:
     branches:
@@ -7,18 +7,18 @@ permissions:
   contents: write
 
 jobs:
-  recon:
+  ssti:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Recon
-        run: python3 ce-recon.py || true
+      - name: SSTI probe
+        run: python3 ce-ssti.py || true
       - name: Commit result
         run: |
-          touch ce-recon.txt
+          touch ce-ssti.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add ce-recon.txt
-          git commit -m '[skip ci] recon result' || exit 0
+          git add ce-ssti.txt
+          git commit -m '[skip ci] ssti result' || exit 0
           git pull --rebase origin arena/111d984c-me || true
           git push origin HEAD:arena/111d984c-me
