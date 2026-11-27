@@ -1,0 +1,11 @@
+DOCID=55d3da60-a4f8-4051-843e-55c8ba42e92b
+
+PAYLOAD SANITY=400 {"error":"documentId and template are required"}
+
+PAYLOAD LIPSUM_GLOBALS=400 {"error":"documentId and template are required"}
+
+PAYLOAD CYCLER_RCE=400 {"error":"documentId and template are required"}
+
+PAYLOAD SELF_GLOBALS=400 {"error":"documentId and template are required"}
+
+PAYLOAD SUBCLASSES=400 {"error":"documentId and template are required"}
