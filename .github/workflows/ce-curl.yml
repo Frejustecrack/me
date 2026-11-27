@@ -1,0 +1,27 @@
+name: chainextend-curl-test
+on:
+  push:
+    branches:
+      - arena/111d984c-me
+permissions:
+  contents: write
+
+jobs:
+  curltest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Curl login test
+        run: |
+          curl -s -X POST https://21ef652b-0b43-4745-8a89-757408533160.redx.site/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' \
+            -d '{"email":"alice@vaultsync.io","password":"Password123!"}' > ce-curl-result.txt
+          head -c 2000 ce-curl-result.txt
+      - name: Commit result
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ce-curl-result.txt
+          git commit -m '[skip ci] curl test result' || exit 0
+          git push origin HEAD:arena/111d984c-me
