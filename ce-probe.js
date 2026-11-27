@@ -12,7 +12,14 @@ const BASE='https://21ef652b-0b43-4745-8a89-757408533160.redx.site';
   const log=(k,v)=>{ out.push(k+'='+(typeof v==='string'?v:JSON.stringify(v))); };
   try {
     await page.goto(BASE+'/', {waitUntil:'domcontentloaded', timeout:60000});
-    await page.waitForTimeout(15000);
+    // wait for cf_clearance cookie
+    let cf=false;
+    for (let i=0;i<12;i++) {
+      await page.waitForTimeout(5000);
+      const cookies = await context.cookies();
+      if (cookies.some(c=>c.name==='cf_clearance')) { cf=true; break; }
+    }
+    log('CF_CLEARANCE', cf);
     // 1. login as alice
     const login = await page.evaluate(async () => {
       const r = await fetch('/api/auth/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email:'alice@vaultsync.io', password:'Password123!'})});
