@@ -1,0 +1,18 @@
+name: probe-ctf
+on:
+  push:
+    branches:
+      - arena/111d984c-me
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe CTF API
+        run: |
+          set -x
+          curl -sS -i --max-time 20 'https://df9b5fc6-ec33-41dc-8252-72bf1021b152.redx.site/api/health'
+          printf '\n--- inspect gateway ---\n'
+          curl -sS -i --max-time 30 -X POST 'https://df9b5fc6-ec33-41dc-8252-72bf1021b152.redx.site/api/inspect' \
+            -H 'Content-Type: application/json' \
+            --data '{"url":"http://gateway.blackwood13.local"}'
