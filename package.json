@@ -1,0 +1,23 @@
+{
+  "name": "me",
+  "version": "1.0.0",
+  "description": "",
+  "main": "ce-probe.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Frejustecrack/me.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Frejustecrack/me/issues"
+  },
+  "homepage": "https://github.com/Frejustecrack/me#readme",
+  "dependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
