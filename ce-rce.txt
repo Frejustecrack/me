@@ -1,0 +1,37 @@
+FIND=/:
+total 80
+drwxr-xr-x    1 root     root          4096 Nov 27 18:12 .
+drwxr-xr-x    1 root     root          4096 Nov 27 18:12 ..
+-rwxr-xr-x    1 root     root             0 Nov 27 18:12 .dockerenv
+drwxr-xr-x    1 vaultsync vaultsync      4096 Nov 25 20:52 app
+drwxr-xr-x    1 root     root          4096 Apr 15  2026 bin
+drwxr-xr-x    5 root     root           340 Nov 27 18:12 dev
+-rwxr-xr-x    1 root     root           702 Nov 25 20:50 entrypoint.sh
+drwxr-xr-x    1 root     root          4096 Nov 27 18:12 etc
+drwxr-xr-x    1 root     root          4096 Nov 25 20:52 home
+drwxr-xr-x    1 root     root          4096 Apr 15  2026 lib
+drwxr-xr-x    5 root     root          4096 Apr 15  2026 media
+drwxr-xr-x    2 root     root          4096 Apr 15  2026 mnt
+drwxr-xr-x    1 root     root          4096 Apr 15  2026 opt
+dr-xr-xr-x  593 root     root             0 Nov 27 18:12 proc
+drwx------    1 root     root          4096 Nov 25 20:51 root
+drwxr-xr-x    1 root     root          4096 Nov 25 20:52 run
+drwxr-xr-x    2 root     root          4096 Apr 15  2026 sbin
+drwxr-xr-x    2 root     root          4096 Apr 15  2026 srv
+dr-xr-xr-x   13 root     root             0 Nov 27 13:16 sys
+drwxrwxrwt    2 root     root          4096 Apr 15  2026 tmp
+drwxr-xr-x    1 root     root          4096 Nov 25 20:51 usr
+drwxr-xr-x    1 root     root          4096 Apr 15  2026 var
+
+/app:
+total 28
+drwxr-xr-x    1 vaultsync vaultsync      4096 Nov 25 20:52 .
+drwxr-xr-x    1 root     root          4096 Nov 27 18:12 ..
+drwxr-xr-x    1 vaultsync vaultsync      4096 Nov 25 20:52 backend
+drwxr-xr-x    1 vaultsync vaultsync      4096 Nov 27 18:12 data
+drwxr-xr-x    1 vaultsync vaultsync      4096 Nov 25 20:52 frontend
+drwxr-xr-x    1 vaultsync vaultsync      4096 Nov 25 20:52 keys
+/run/secrets/flag
+
+
+CAT_GLOBS=
