@@ -1,4 +1,4 @@
-name: pytraix-recon
+name: pytraix-exfil
 on:
   push:
     branches:
@@ -7,18 +7,18 @@ permissions:
   contents: write
 
 jobs:
-  recon:
+  exfil:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Recon
-        run: python3 pt-recon.py || true
+      - name: Exfil recon
+        run: python3 pt-exfil.py || true
       - name: Commit result
         run: |
-          touch pt-recon.txt
+          touch pt-exfil.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add pt-recon.txt
-          git commit -m '[skip ci] pytraix recon' || exit 0
+          git add pt-exfil.txt
+          git commit -m '[skip ci] pytraix exfil' || exit 0
           git pull --rebase origin arena/111d984c-me || true
           git push origin HEAD:arena/111d984c-me
