@@ -1,0 +1,27 @@
+name: ctf-submit
+on:
+  push:
+    branches:
+      - arena/111d984c-me
+permissions:
+  contents: write
+
+jobs:
+  ctf-submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit flag
+        run: |
+          curl -s -X POST https://df9b5fc6-ec33-41dc-8252-72bf1021b152.redx.site/api/flag/submit \
+            -H 'Content-Type: application/json' \
+            -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' \
+            -d '{"flag":"RxR{fd595878-c8ca-49cf-b23e-8f7e1a10a6ad}"}' > ctf-submit-result.json
+          cat ctf-submit-result.json
+      - name: Commit result
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ctf-submit-result.json
+          git commit -m '[skip ci] Add CTF submit result' || exit 0
+          git push origin HEAD:arena/111d984c-me
