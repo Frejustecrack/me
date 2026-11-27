@@ -23,6 +23,11 @@ const fs = require('fs');
     out.push('COOKIES='+JSON.stringify(await context.cookies()));
     const scripts = await page.locator('script:not([src])').evaluateAll(xs=>xs.map(x=>x.innerHTML)).catch(e=>['ERR '+e]);
     out.push('INLINE_SCRIPTS='+JSON.stringify(scripts));
+    const bundle = await page.evaluate(async () => {
+      const res = await fetch('/assets/index-Ddy5ecth.js');
+      return await res.text();
+    });
+    out.push('BUNDLE='+bundle);
   } catch(e) { out.push('ERROR '+e.stack); }
   fs.writeFileSync('ctf-browser-result.txt', out.join('\n\n'));
   await browser.close();
