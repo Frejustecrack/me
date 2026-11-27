@@ -1,11 +1,36 @@
-WH_TOKEN_GET=401 '<!-- Tip: Set the Accept header to application/json to get errors in JSON format. -->\n<!DOCTYPE html>\n<html>\n<head>\n    <title>Error: Error 401 - Webhook.site</title>\n    <link href="/css/app.css" rel="stylesheet">\n</head>\n<body>\n<div class="container" style="padding: 50px">\n    <div class="row">\n  '
-
-WH_TOKEN_POST=201 '{"uuid":"37272333-37e0-4904-83c9-e50f1f0c07ae","redirect":true,"alias":null,"actions":false,"cors":false,"expiry":604799,"timeout":0,"listen":0,"premium":false,"user_id":null,"password":false,"description":null,"request_limit":null,"default_content_type":"text\\/html","default_status":200,"default_co'
-
-WH_UUID=37272333-37e0-4904-83c9-e50f1f0c07ae
-
 CONFIG_POST=200 '{\n  "config_type": "<class \'int\'>",\n  "loader": "UnsafeLoader",\n  "parser": "PyYAML",\n  "status": "Configuration loaded successfully",\n  "warning": "System updated... everything okay?"\n}\n'
 
-WH_RAW_STATUS=200
+GETBACK /assets/pt-rec.txt=200 SPA
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PyTraix — Next-Gen Platform & Threat Portal</title>
+    <script type="module" crossorigin src="/assets/index-BKt2aAce.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bc08lSg8.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"d6b80e252d734efb855ecfdf503710c6","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
 
-WH_EMPTY={"data":[],"total":0,"per_page":5,"current_page":1,"is_last_page":true,"from":1,"to":0}
+
+GETBACK /pt-rec.txt=200 SPA
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PyTraix — Next-Gen Platform & Threat Portal</title>
+    <script type="module" crossorigin src="/assets/index-BKt2aAce.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bc08lSg8.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"d6b80e252d734efb855ecfdf503710c6","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
