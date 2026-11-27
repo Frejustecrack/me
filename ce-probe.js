@@ -11,16 +11,10 @@ const fs = require('fs');
   try {
     await page.goto('https://21ef652b-0b43-4745-8a89-757408533160.redx.site/', {waitUntil:'domcontentloaded', timeout:60000});
     await page.waitForTimeout(20000);
-    out.push('TITLE='+await page.title());
-    const srcs = await page.locator('script[src]').evaluateAll(xs=>xs.map(x=>x.getAttribute('src'))).catch(e=>['ERR '+e]);
-    out.push('SCRIPTS='+JSON.stringify(srcs));
-    const appSrc = srcs.find(s=>s && s.includes('/assets/'));
-    if (appSrc) {
-      const bundle = await page.evaluate(async (u) => { const r = await fetch(u); return await r.text(); }, appSrc);
-      fs.writeFileSync('ce-bundle.js', bundle);
-      out.push('BUNDLE_SAVED len='+bundle.length);
-    }
+    const app = await page.evaluate(async () => { const r = await fetch('/js/app.js'); return await r.text(); });
+    fs.writeFileSync('ce-bundle.js', app);
+    out.push('APPJS len='+app.length);
   } catch(e) { out.push('ERROR '+e.stack); }
-  fs.writeFileSync('ce-result.txt', out.join('\n\n'));
+  fs.writeFileSync('ce-result.txt', out.join('\n'));
   await browser.close();
 })();
