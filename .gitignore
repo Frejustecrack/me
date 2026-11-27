@@ -1,0 +1,5 @@
+.venv/
+google_drive/
+node_modules/
+package.json
+package-lock.json
