@@ -12,7 +12,7 @@ const fs = require('fs');
   const out=[];
   try {
     await page.goto('https://df9b5fc6-ec33-41dc-8252-72bf1021b152.redx.site/', {waitUntil:'domcontentloaded', timeout:60000});
-    await page.waitForTimeout(20000);
+    await page.waitForTimeout(25000);
     out.push('TITLE='+await page.title());
     out.push('URL='+page.url());
     out.push('BODY='+await page.locator('body').innerText().catch(e=>'ERR '+e));
@@ -21,6 +21,8 @@ const fs = require('fs');
     out.push('LINKS='+await page.locator('link[href]').evaluateAll(xs=>xs.map(x=>x.href)).catch(e=>'ERR '+e));
     out.push('REQUESTS='+requests.join('\n'));
     out.push('COOKIES='+JSON.stringify(await context.cookies()));
+    const scripts = await page.locator('script:not([src])').evaluateAll(xs=>xs.map(x=>x.innerHTML)).catch(e=>['ERR '+e]);
+    out.push('INLINE_SCRIPTS='+JSON.stringify(scripts));
   } catch(e) { out.push('ERROR '+e.stack); }
   fs.writeFileSync('ctf-browser-result.txt', out.join('\n\n'));
   await browser.close();
