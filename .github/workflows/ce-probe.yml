@@ -1,0 +1,30 @@
+name: chainextend-probe
+on:
+  push:
+    branches:
+      - arena/111d984c-me
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser
+        run: |
+          npm init -y >/dev/null 2>&1 || true
+          npm install playwright-core >/dev/null 2>&1
+          npx playwright-core install chromium
+      - name: Probe
+        run: node ce-probe.js
+      - name: Commit result
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ce-result.txt ce-bundle.js
+          git commit -m '[skip ci] probe result' || exit 0
+          git push origin HEAD:arena/111d984c-me
