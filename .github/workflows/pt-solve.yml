@@ -1,4 +1,4 @@
-name: pytraix-probe2
+name: pytraix-solve
 on:
   push:
     branches:
@@ -7,18 +7,18 @@ permissions:
   contents: write
 
 jobs:
-  probe2:
+  solve:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Probe
-        run: python3 pt-probe.py || true
+      - name: Solve
+        run: python3 pt-solve.py || true
       - name: Commit result
         run: |
-          touch pt-probe.txt
+          touch pt-solve.txt
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add pt-probe2.txt
-          git commit -m '[skip ci] probe2' || exit 0
+          git add pt-solve.txt
+          git commit -m '[skip ci] solve result' || exit 0
           git pull --rebase origin arena/111d984c-me || true
           git push origin HEAD:arena/111d984c-me
