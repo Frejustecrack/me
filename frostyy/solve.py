@@ -1,38 +1,39 @@
 #!/usr/bin/env python3
 """Solver for bi0sCTF 'frostyy'  --  FROST2 TS-UF-3 forgery.
 
-The challenge gives us 2 of 4 shares (t=3, n=4), the target message, a
-signing request over {h0, h1, c0} and exactly one PSignO call for h0.
+Self-contained: no import of frost2.py, no third-party dependency.
+Only the group constants and the two hash/verification rules are needed.
 
-The bug is in `challenge.py`:
+The bug is in challenge.py:
 
     if party not in issued or party in ppo_used:
         print("PPO unavailable for that party.")
 
-`ppo_used` is a *per-party* set, so although "one preprocessing token" is
-supposed to be the budget, we can collect a token from EVERY honest party.
-That is precisely what FROST2's TS-UF-3 attack (Bellare--Crites--Komlo--
-Maller--Tessaro--Zhu, CRYPTO'22, Fig. 12) needs:
+`ppo_used` is a per-party set, so we can collect a preprocessing token from
+EVERY honest party, although only one is supposed to be the budget.  Meanwhile
+the "trivial" guard (S2 == S3) demands that the second honest party answered
+too.  That is exactly the TS-UF-3 setting of Bellare--Crites--Komlo--Maller--
+Tessaro--Zhu (CRYPTO'22, 5.4 / Fig. 12), where FROST2 is forgeable:
 
-    (R1,S1) <- PPO(h0)          honest h0
-    (R2,S2) <- PPO(h1)          honest h1   <-- should have been refused
-    gamma   <- L_h0^{h0,c0,c1} / L_h0^{h0,h1,c0}
-    request over {h0,h1,c0} with
-        pp(h0) = (R1, S1)
-        pp(h1) = (R2, S2)
-        pp(c0) = (R1^{gamma-1}/R2, S1^{gamma-1}/S2)             <-- glued token
-    z1 <- PSignO(h0, request)
-    d  <- H1(vk, request) ;  R <- R1^gamma * S1^{gamma*d} ;  c <- H2(vk, M, R)
-    z  <- gamma*z1 + c * (L_c0^{h0,c0,c1}*sk_c0 + L_c1^{h0,c0,c1}*sk_c1)
+    let B = {h0,h1,c0}   be the requested signer set,
+        A = {h0,c0,c1}   be the set we want to forge for,
+        g = L_h0^A / L_h0^B
 
-The forged signature is a valid signature for the signer set {h0,c0,c1},
-which the honest parties never signed for --- hence not "trivial".
+    pp_h0 = (R1,S1) <- PPO(h0)
+    pp_h1 = (R2,S2) <- PPO(h1)
+    pp_c0 = ( R1^(g-1)/R2 , S1^(g-1)/S2 )        <- glued token, ours to choose
+    z1    <- PSignO(h0, {pp_h0,pp_h1,pp_c0})
+    d     <- H1(vk, request) ;  R <- R1^g * S1^(g*d) ;  c <- H2(vk, M, R)
+    z     <- g*z1 + c*( L_c0^A*sk_c0 + L_c1^A*sk_c1 )
+
+    g^z = R * pk^c  in G, while nobody ever signed for A.
 
 Usage:
-    python3 solve.py                    # local: python3 -u challenge.py
-    python3 solve.py --host H --port P  # remote instance
+    python3 solve.py                        # local: python3 -u challenge.py
+    python3 solve.py --host H --port P      # remote instance
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -40,22 +41,57 @@ import socket
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frost2 import FROST2  # noqa: E402
-
-G, P, Q = FROST2.GENERATOR, FROST2.MODULUS, FROST2.ORDER
+MODULUS = int("FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3BE39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF6955817183995497CEA956AE515D2261898FA051015728E5A8AAAC42DAD33170D04507A33A85521ABDF1CBA64ECFB850458DBEF0A8AEA71575D060C7DB3970F85A6E1E4C7ABF5AE8CDB0933D71E8C94E04A25619DCEE3D2261AD2EE6BF12FFA06D98A0864D87602733EC86A64521F2B18177B200CBBE117577A615D6C770988C0BAD946E208E24FA074E5AB3143DB5BFCE0FD108E4B82D120A93AD2CAFFFFFFFFFFFFFFFF", 16)
+ORDER = (MODULUS - 1) // 2
+GENERATOR = 2
+ELEMENT_BYTES = (MODULUS.bit_length() + 7) // 8
+SCALAR_BYTES = (ORDER.bit_length() + 7) // 8
 
 
 # --------------------------------------------------------------------------- #
-# faithful copy of frost2.FROST2._lagrange
+# frost2.py logic, copied verbatim where it matters
 # --------------------------------------------------------------------------- #
 def lagrange(party, signers):
-    num = den = 1
+    numerator = denominator = 1
     for j in signers:
         if j != party:
-            num = num * j % Q
-            den = den * (j - party) % Q
-    return num * pow(den, -1, Q) % Q
+            numerator = numerator * j % ORDER
+            denominator = denominator * (j - party) % ORDER
+    return numerator * pow(denominator, -1, ORDER) % ORDER
+
+
+def request_bytes(message, signers, tokens):
+    out = len(message).to_bytes(8, "big") + message
+    out += len(signers).to_bytes(8, "big")
+    for i in signers:
+        out += i.to_bytes(SCALAR_BYTES, "big")
+        out += b"".join(x.to_bytes(ELEMENT_BYTES, "big") for x in tokens[i])
+    return out
+
+
+def hash_to_scalar(domain, *parts):
+    data = domain + b"".join(len(x).to_bytes(8, "big") + x for x in parts)
+    return int.from_bytes(hashlib.shake_256(data).digest(2 * SCALAR_BYTES), "big") % ORDER
+
+
+def signing_parameters(pk, message, signers, tokens):
+    vk = pk.to_bytes(ELEMENT_BYTES, "big")
+    d = hash_to_scalar(b"FROST2-H1-v1", vk, request_bytes(message, signers, tokens))
+
+    R = 1
+    for i in signers:
+        R_i, S_i = tokens[i]
+        R = R * R_i * pow(S_i, d, MODULUS) % MODULUS
+
+    c = hash_to_scalar(b"FROST2-H2-v1", vk, message, R.to_bytes(ELEMENT_BYTES, "big"))
+    return d, R, c
+
+
+def verify(pk, message, signature):
+    R, z = signature
+    c = hash_to_scalar(b"FROST2-H2-v1", pk.to_bytes(ELEMENT_BYTES, "big"), message,
+                       R.to_bytes(ELEMENT_BYTES, "big"))
+    return pow(GENERATOR, z, MODULUS) == R * pow(pk, c, MODULUS) % MODULUS
 
 
 # --------------------------------------------------------------------------- #
@@ -92,7 +128,6 @@ class IO:
         self.at_prompt = False
 
     def drain(self):
-        """Read until EOF (the service exits right after printing the flag)."""
         while True:
             try:
                 chunk = self._read_some()
@@ -134,6 +169,7 @@ class SockIO(IO):
     def __init__(self, host, port):
         super().__init__()
         self.s = socket.create_connection((host, port), timeout=30)
+        self.s.settimeout(30)
 
     def _read_some(self):
         return self.s.recv(4096)
@@ -157,7 +193,6 @@ def parse_banner(text):
 
 
 def get_token(io, party):
-    """Grab a preprocessing token for one honest party (allowed once each)."""
     io.menu()
     io.sendline("1")
     io.recv_until(b"Honest party ID: ")
@@ -169,16 +204,6 @@ def get_token(io, party):
     return (int(nums[0], 16), int(nums[1], 16))
 
 
-def signing_parameters(pk, message, signers, tokens):
-    """Reproduce frost2._signing_parameters without needing a full instance."""
-    view = FROST2.__new__(FROST2)
-    view.public_key = pk
-    view._shares = {i: 0 for i in range(1, 5)}      # only used for id checks
-    request = view.make_request(message, signers, tokens)
-    d, R, c = view._signing_parameters(request)
-    return request, d, R, c
-
-
 def solve(io):
     prm = parse_banner(io.menu())
     h0, h1 = prm["honest"]
@@ -187,43 +212,39 @@ def solve(io):
 
     print(f"[*] honest=({h0},{h1}) corrupt=({c0},{c1})")
 
-    # ---- round 1: a token from EACH honest party (the bug) ----------------
+    # round 1: one token from EACH honest party (the harness bug)
     R1, S1 = get_token(io, h0)
     R2, S2 = get_token(io, h1)
 
-    # ---- "glued" preprocessing token for a corrupted party ---------------
-    request_signers = tuple(sorted((h0, h1, c0)))    # what the service expects
-    forgery_signers = tuple(sorted((h0, c0, c1)))    # what the forgery will be for
-    gamma = lagrange(h0, forgery_signers) * pow(lagrange(h0, request_signers), -1, Q) % Q
+    requested = tuple(sorted((h0, h1, c0)))    # what the service expects
+    forged = tuple(sorted((h0, c0, c1)))       # what our signature will be for
+    gamma = lagrange(h0, forged) * pow(lagrange(h0, requested), -1, ORDER) % ORDER
 
-    glue = (pow(R1, gamma - 1, P) * pow(R2, -1, P) % P,
-            pow(S1, gamma - 1, P) * pow(S2, -1, P) % P)
+    glue = (pow(R1, gamma - 1, MODULUS) * pow(R2, -1, MODULUS) % MODULUS,
+            pow(S1, gamma - 1, MODULUS) * pow(S2, -1, MODULUS) % MODULUS)
 
     tokens = {h0: (R1, S1), h1: (R2, S2), c0: glue}
 
-    # ---- round 2: ask h0 for its partial signature -----------------------
+    # round 2: ask h0 for its partial signature on that request
     io.menu()
     io.sendline("2")
     io.recv_until(b"JSON: ")
     io.sendline(json.dumps({str(i): [hex(v[0]), hex(v[1])] for i, v in tokens.items()}))
     line = io.readline()
-    print("   ", line.strip())
     if "Partial signature" not in line:
-        raise RuntimeError("request rejected")
-    nums = re.findall(r"0x[0-9a-fA-F]+", line)
-    z1 = int(nums[1], 16)
+        raise RuntimeError("request rejected: " + line.strip())
+    z1 = int(re.findall(r"0x[0-9a-fA-F]+", line)[1], 16)
 
-    # ---- forge ----------------------------------------------------------
-    _, d, R, c = signing_parameters(pk, message, request_signers, tokens)
-    z = (gamma * z1 + c * (lagrange(c0, forgery_signers) * shares[c0]
-                           + lagrange(c1, forgery_signers) * shares[c1])) % Q
+    # forge
+    _, R, c = signing_parameters(pk, message, requested, tokens)
+    z = (gamma * z1
+         + c * (lagrange(c0, forged) * shares[c0] + lagrange(c1, forged) * shares[c1])) % ORDER
 
-    ver = FROST2.__new__(FROST2)
-    ver.public_key = pk
-    assert ver.verify(message, (R, z)), "local verification failed"
+    if not verify(pk, message, (R, z)):
+        raise RuntimeError("local verification failed")
     print("[*] forged signature verifies locally")
 
-    # ---- submit ---------------------------------------------------------
+    # submit
     io.menu()
     io.sendline("3")
     io.recv_until(b"R (hex): ")
