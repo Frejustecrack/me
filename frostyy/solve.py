@@ -40,6 +40,7 @@ import re
 import socket
 import subprocess
 import sys
+import time
 
 MODULUS = int("FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB9ED529077096966D670C354E4ABC9804F1746C08CA18217C32905E462E36CE3BE39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF6955817183995497CEA956AE515D2261898FA051015728E5A8AAAC42DAD33170D04507A33A85521ABDF1CBA64ECFB850458DBEF0A8AEA71575D060C7DB3970F85A6E1E4C7ABF5AE8CDB0933D71E8C94E04A25619DCEE3D2261AD2EE6BF12FFA06D98A0864D87602733EC86A64521F2B18177B200CBBE117577A615D6C770988C0BAD946E208E24FA074E5AB3143DB5BFCE0FD108E4B82D120A93AD2CAFFFFFFFFFFFFFFFF", 16)
 ORDER = (MODULUS - 1) // 2
@@ -259,15 +260,39 @@ def main():
     ap.add_argument("--host")
     ap.add_argument("--port", type=int)
     ap.add_argument("--local", action="store_true")
+    ap.add_argument("--retry", type=int, default=0,
+                    help="retry N times while the instance is unreachable (default 0)")
+    ap.add_argument("--delay", type=float, default=5.0,
+                    help="seconds between retries (default 5)")
     args = ap.parse_args()
 
     here = os.path.dirname(os.path.abspath(__file__))
-    if args.host:
-        io = SockIO(args.host, args.port)
-    else:
-        io = ProcIO([sys.executable, "-u", "challenge.py"], cwd=here)
+    if not args.host:
+        print(solve(ProcIO([sys.executable, "-u", "challenge.py"], cwd=here)))
+        return
 
-    print(solve(io))
+    attempts = args.retry + 1
+    for n in range(1, attempts + 1):
+        try:
+            io = SockIO(args.host, args.port)
+        except (ConnectionRefusedError, ConnectionResetError,
+                ConnectionAbortedError, socket.timeout, OSError) as exc:
+            print(f"[!] {args.host}:{args.port} injoignable ({type(exc).__name__})"
+                  f" - tentative {n}/{attempts}", file=sys.stderr)
+            if n == attempts:
+                print("[!] L'instance du challenge est arretee : cliquee sur "
+                      "\"Terminer l'instance\" puis relancez-la, et utilisez le "
+                      "nouveau nc host port.", file=sys.stderr)
+                raise SystemExit(2)
+            time.sleep(args.delay)
+            continue
+
+        try:
+            print(solve(io))
+        except EOFError:
+            print("[!] le service a ferme la connexion sans rien envoyer", file=sys.stderr)
+            raise SystemExit(2)
+        return
 
 
 if __name__ == "__main__":
