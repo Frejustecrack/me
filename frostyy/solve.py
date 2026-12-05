@@ -99,9 +99,12 @@ def verify(pk, message, signature):
 # line IO over a subprocess pipe or a TCP socket
 # --------------------------------------------------------------------------- #
 class IO:
-    def __init__(self):
+    def __init__(self, stall=15.0, probes=2):
         self.buf = b""
         self.at_prompt = False
+        self.stall = stall          # seconds without data before we poke the service
+        self.probes = probes        # how many newline probes we may send
+        self.log = []
 
     def _read_some(self):
         raise NotImplementedError
@@ -111,7 +114,16 @@ class IO:
 
     def recv_until(self, marker):
         while marker not in self.buf:
-            chunk = self._read_some()
+            try:
+                chunk = self._read_some()
+            except socket.timeout:
+                if self.probes > 0:
+                    self.probes -= 1
+                    self.log.append("stall -> sending probe newline")
+                    self._write(b"\n")
+                    continue
+                raise TimeoutError(
+                    "no data from the service (got so far: %r)" % self.buf[:400])
             if not chunk:
                 raise EOFError(self.buf.decode(errors="replace"))
             self.buf += chunk
@@ -167,10 +179,10 @@ class ProcIO(IO):
 
 
 class SockIO(IO):
-    def __init__(self, host, port):
-        super().__init__()
-        self.s = socket.create_connection((host, port), timeout=30)
-        self.s.settimeout(30)
+    def __init__(self, host, port, stall=15.0):
+        super().__init__(stall=stall)
+        self.s = socket.create_connection((host, port), timeout=15)
+        self.s.settimeout(stall)
 
     def _read_some(self):
         return self.s.recv(4096)
@@ -255,11 +267,57 @@ def solve(io):
     return io.drain()
 
 
+def probe(args):
+    """Connect, listen, then poke with a newline; print exactly what arrives."""
+    import time as _t
+    s = socket.create_connection((args.host, args.port), timeout=10)
+    print(f"[*] connecte a {args.host}:{args.port}")
+    chunks, deadline = [], _t.time() + args.wait
+
+    def pump(seconds, label):
+        end = _t.time() + seconds
+        got = b""
+        s.settimeout(1.0)
+        while _t.time() < end:
+            try:
+                c = s.recv(4096)
+            except socket.timeout:
+                continue
+            if not c:
+                print(f"[{label}] EOF")
+                return got, False
+            got += c
+        return got, True
+
+    got, alive = pump(args.wait, "passif")
+    chunks.append(got)
+    print(f"[*] passif : {len(got)} octet(s)")
+    if alive and not got:
+        print("[*] rien recu, envoi d'un newline de sonde")
+        s.sendall(b"\n")
+        got2, _ = pump(args.wait, "apres-newline")
+        chunks.append(got2)
+        print(f"[*] apres sonde : {len(got2)} octet(s)")
+    total = b"".join(chunks)
+    if total:
+        print("---- DEBUT ----")
+        print(total.decode(errors="replace"))
+        print("---- FIN ----")
+    else:
+        print("[!] aucun octet recu. L'instance n'est pas (encore) reliee au port.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host")
     ap.add_argument("--port", type=int)
     ap.add_argument("--local", action="store_true")
+    ap.add_argument("--probe", action="store_true",
+                    help="just connect and dump whatever the service sends")
+    ap.add_argument("--wait", type=float, default=10.0,
+                    help="seconds to listen in --probe mode (default 10)")
+    ap.add_argument("--stall", type=float, default=15.0,
+                    help="seconds without data before probing/poking (default 15)")
     ap.add_argument("--retry", type=int, default=0,
                     help="retry N times while the instance is unreachable (default 0)")
     ap.add_argument("--delay", type=float, default=5.0,
@@ -269,6 +327,10 @@ def main():
     here = os.path.dirname(os.path.abspath(__file__))
     if not args.host:
         print(solve(ProcIO([sys.executable, "-u", "challenge.py"], cwd=here)))
+        return
+
+    if args.probe:
+        probe(args)
         return
 
     attempts = args.retry + 1
