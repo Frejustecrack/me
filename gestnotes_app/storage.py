@@ -48,6 +48,38 @@ def structure_vide():
 
 
 # ---------------------------------------------------------------------------
+# Préférences d'affichage (thème), stockées à côté des données
+# ---------------------------------------------------------------------------
+
+
+def _chemin_preferences(depot):
+    return depot.chemin.parent / "preferences.json"
+
+
+def charger_theme(depot, defaut="sombre"):
+    """Lit le thème mémorisé (« sombre » ou « clair »), ou `defaut`."""
+    try:
+        with open(_chemin_preferences(depot), encoding="utf-8") as f:
+            donnees = json.load(f)
+        theme = donnees.get("theme")
+        return theme if theme in ("sombre", "clair") else defaut
+    except (OSError, ValueError):
+        return defaut
+
+
+def sauver_theme(depot, nom):
+    """Mémorise le thème choisi ; jamais bloquant pour l'application."""
+    try:
+        chemin = _chemin_preferences(depot)
+        chemin.parent.mkdir(parents=True, exist_ok=True)
+        chemin.write_text(
+            json.dumps({"theme": nom}, ensure_ascii=False), encoding="utf-8"
+        )
+    except OSError:
+        pass
+
+
+# ---------------------------------------------------------------------------
 # Construction des objets du coeur métier à partir des dictionnaires
 # ---------------------------------------------------------------------------
 

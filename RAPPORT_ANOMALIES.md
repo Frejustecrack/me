@@ -30,7 +30,17 @@ un test de non-régression (voir la colonne « Test »).
 ## Tests associés
 
 ```
-pytest -q                      # 247 tests, tous verts
+pytest -q                      # 257 tests, tous verts
 pytest --cov=gestnotes --cov-branch --cov-report=term-missing
                                # couverture du coeur métier : 100 %
 ```
+
+## Suite : interface moderne (2026-12)
+
+L'application a ensuite reçu une refonte visuelle complète (chrome sans
+bordure, sidebar à icônes, thème sombre/clair mémorisé, animations). Un
+défaut supplémentaire a été **trouvé par les tests** et corrigé : l'import
+en valeur de `THEME_ACTUEL` figeait le thème au démarrage, empêchant la
+bascule sombre/clair de fonctionner (corrigé par une lecture du module
+`theme` à chaque bascule, avec tests de non-régression dans
+`tests/test_ui_moderne.py`).

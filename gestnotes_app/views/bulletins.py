@@ -7,10 +7,10 @@ from gestnotes_app.services import format_bulletin_texte
 from gestnotes_app.storage import bulletin_de
 from gestnotes_app.theme import COULEURS, police
 from gestnotes_app.widgets import (
-    COULEUR_MENTIONS,
     badge,
     bouton_contour,
     bouton_plein,
+    couleurs_mentions,
     en_tete,
 )
 
@@ -224,7 +224,7 @@ class VueBulletins(tk.Frame):
         badge(
             self.zone_mention_badge,
             donnees["mention"],
-            COULEUR_MENTIONS.get(donnees["mention"], COULEURS["accent"]),
+            couleurs_mentions().get(donnees["mention"], COULEURS["accent"]),
         ).pack(anchor="w")
         badge(
             self.zone_decision_badge,

@@ -53,10 +53,22 @@ python -m gestnotes_app
 > simulés dans `data/outbox/`. Définissez la variable d'environnement
 > `GESTNOTES_DATA` pour changer le dossier de données.
 
+### Interface moderne
+
+- **Chrome sans bordure** : barre de titre personnalisée avec logo, horloge
+  en direct, boutons réduire / agrandir / fermer, glisser-déposer de la
+  fenêtre, double-clic pour agrandir.
+- **Sidebar à icônes** dessinées sur canvas (aucune dépendance externe),
+  boutons de navigation avec survol animé, compteur d'étudiants.
+- **Thème sombre par défaut** avec bascule instantanée vers le thème clair ;
+  le choix est mémorisé dans `data/preferences.json`.
+- **Cartes de statistiques animées**, badges de mention, barre d'état
+  horodatée, formulaires modernisés.
+
 ## 🧪 Tests unitaires
 
 ```bash
-pytest -v                                              # 247 tests
+pytest -v                                              # 257 tests (253 sans écran)
 pytest --cov=gestnotes --cov-branch --cov-report=term-missing
 pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
 ```
@@ -67,20 +79,22 @@ pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
 |---------|------|
 | `tests/test_notes.py` … `test_bulletin.py` | Tests unitaires des règles **R1 à R8** (bornes, cas limites, non-régression des 8 défauts) |
 | `tests/test_services.py` | Services : statistiques, classement, exports, mail simulé |
-| `tests/test_cas_utilisation.py` | **35 parcours de bout en bout** (premier lancement, saisie, bulletins, classement, exports, persistance, cas limites) |
+| `tests/test_cas_utilisation.py` | **37 parcours de bout en bout** (premier lancement, saisie, bulletins, classement, exports, persistance, cas limites) |
 | `tests/test_tableaux.py` | Régression Python 3.14 (tags de tableau) |
 | `tests/test_structure_gui.py` | Structure de l'interface (faux tkinter) : chaque widget doit être affiché |
 | `tests/test_interactions_gui.py` | **Clic par clic** : tous les boutons de chaque vue, effets vérifiés sur les données |
+| `tests/test_ui_moderne.py` | Interface moderne : thème sombre/clair et sa persistance, chrome sans cadre, horloge, animations |
 | `tests/test_robustesse.py` | Chemins d'erreur : fichier corrompu, sauvegarde impossible, saisies invalides, thème de secours |
 | `tests/test_gui_smoke.py` | Fenêtre réelle (ignoré automatiquement sans affichage) |
 
 ### Couverture
 
 - **100 %** (instructions et branches) sur le coeur métier `gestnotes/`,
-  les services, la persistance, les widgets, le thème et les vues
-  Accueil/Application — **14 modules à 100 %**.
-- **95 %** global en incluant les vues riches (Notes & UE, Bulletins…),
-  dont les branches restantes sont des garde-fous défensifs.
+  les services, le stockage, les tableaux, les widgets et les vues
+  Accueil — **11 modules à 100 %**.
+- **92 %** global en incluant l'interface (chrome, icônes, vues riches),
+  dont les branches restantes sont des garde-fous défensifs et des
+  callbacks graphiques exécutés uniquement sous un vrai affichage.
 - L'interface est testée **sans écran** grâce à un faux tkinter qui
   enregistre widgets et commandes de boutons.
 

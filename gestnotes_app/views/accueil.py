@@ -7,16 +7,14 @@ from gestnotes_app.services import statistiques
 from gestnotes_app.storage import vers_semestre
 from gestnotes_app.theme import COULEURS, police
 from gestnotes_app.widgets import (
-    COULEUR_MENTIONS,
     bouton_contour,
     bouton_plein,
     carte,
+    couleurs_mentions,
     en_tete,
     lignes_alternées,
     tableau,
 )
-
-COULEURS_CARTES = [COULEURS["accent"], "#7C5CE0", COULEURS["succes"], "#0E9FC4"]
 
 
 class VueAccueil(tk.Frame):
@@ -35,18 +33,21 @@ class VueAccueil(tk.Frame):
 
         # --- cartes de statistiques ---
         grille = tk.Frame(self, bg=COULEURS["fond"])
-        grille.pack(fill="x", padx=28, pady=(2, 14))
+        grille.pack(fill="x", padx=32, pady=(2, 14))
         cartes = [
-            ("Effectif", str(stats["effectif"])),
-            ("Semestres suivis", str(stats["nb_semestres"])),
-            ("Moyenne de la promotion", f"{stats['moyenne_promo']:.2f} / 20"),
-            ("Taux de réussite", f"{stats['taux_reussite']:.1f} %"),
+            ("Effectif", str(stats["effectif"]), "◉"),
+            ("Semestres suivis", str(stats["nb_semestres"]), "▤"),
+            ("Moyenne de la promotion", f"{stats['moyenne_promo']:.2f} / 20", "Σ"),
+            ("Taux de réussite", f"{stats['taux_reussite']:.1f} %", "%"),
         ]
-        for colonne, ((titre, valeur), couleur) in enumerate(
-            zip(cartes, COULEURS_CARTES)
+        couleurs_cartes = [
+            COULEURS["accent"], "#8B5CF6", COULEURS["succes"], "#0EA5E9"
+        ]
+        for colonne, ((titre, valeur, icone), couleur) in enumerate(
+            zip(cartes, couleurs_cartes)
         ):
             grille.columnconfigure(colonne, weight=1)
-            carte(grille, titre, valeur, couleur).grid(
+            carte(grille, titre, valeur, couleur, icone=icone, app=app).grid(
                 row=0, column=colonne, sticky="nsew", padx=6
             )
 
@@ -100,7 +101,7 @@ class VueAccueil(tk.Frame):
             ).pack(side="left")
             largeur = max(4, int(180 * nombre / total))
             barre = tk.Frame(
-                ligne, bg=COULEUR_MENTIONS[libelle], height=12, width=largeur
+                ligne, bg=couleurs_mentions()[libelle], height=12, width=largeur
             )
             barre.pack_propagate(False)
             barre.pack(side="left", padx=(0, 8))
