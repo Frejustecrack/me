@@ -103,6 +103,98 @@ class _Widget:
     def set(self, *_a):
         pass
 
+    # -- canvas (dessin d'icônes) --
+    def create_line(self, *a, **kw):
+        return 1
+
+    create_rectangle = create_line
+    create_oval = create_line
+    create_polygon = create_line
+    create_text = create_line
+    create_arc = create_line
+    create_window = create_line
+    create_image = create_line
+
+    def itemconfig(self, *a, **kw):
+        pass
+
+    def coords(self, *a, **kw):
+        return ()
+
+    def delete(self, *a, **kw):
+        pass
+
+    def tag_bind(self, *a, **kw):
+        pass
+
+    # -- fenêtre / géométrie --
+    def pack_forget(self):
+        self.gestionnaire = ""
+
+    def grid_forget(self):
+        self.gestionnaire = ""
+
+    def winfo_exists(self):
+        return not self.detruit
+
+    def winfo_rootx(self):
+        return 0
+
+    def winfo_rooty(self):
+        return 0
+
+    def winfo_pointerx(self):
+        return 100
+
+    def winfo_pointery(self):
+        return 100
+
+    def winfo_screenwidth(self):
+        return 1920
+
+    def winfo_screenheight(self):
+        return 1080
+
+    def winfo_x(self):
+        return 0
+
+    def winfo_y(self):
+        return 0
+
+    def geometry(self, taille=None):
+        if taille is None:
+            return getattr(self, "_geometry", "")
+        self._geometry = taille
+
+    def overrideredirect(self, *a):
+        pass
+
+    def state(self, *a):
+        return "normal"
+
+    def lift(self, *a):
+        pass
+
+    def iconify(self):
+        pass
+
+    def wm_attributes(self, *a, **kw):
+        pass
+
+    attributes = wm_attributes
+
+    def after(self, _ms, fn=None):
+        return "after#0"  # jamais exécuté : les animations restent silencieuses
+
+    def after_cancel(self, *a):
+        pass
+
+    def update(self):
+        pass
+
+    def update_idletasks(self):
+        pass
+
 
 class _Tk(_Widget):
     def __init__(self, **kw):
@@ -114,19 +206,10 @@ class _Tk(_Widget):
             return self._titre
         self._titre = texte
 
-    def geometry(self, *_a):
-        pass
-
     def minsize(self, *_a):
         pass
 
     def protocol(self, *_a, **_kw):
-        pass
-
-    def update_idletasks(self):
-        pass
-
-    def update(self):
         pass
 
     def mainloop(self, *_a):

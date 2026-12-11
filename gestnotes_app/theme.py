@@ -1,32 +1,92 @@
 """Thème visuel de GestNotes (tkinter / ttk).
 
-Palette académique moderne : bleu nuit, accent bleu vif, fond clair.
+Palette « moderne » inspirée des applications de bureau actuelles :
+mode sombre par défaut (fond ardoise profond, accent indigo, accents
+émeraude / ambre / corail), et mode clair en bascule.
+
+`COULEURS` est le dict vivant partagé par toute l'interface : la fonction
+`activer_theme()` échange son contenu, puis l'application reconstruit ses
+vues — aucun widget n'a besoin de connaître le thème courant.
 """
 
 import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk
 
-COULEURS = {
-    "fond": "#F2F5FA",
-    "panneau": "#FFFFFF",
-    "texte": "#1B2B4B",
-    "texte_faible": "#5C6E92",
-    "sidebar": "#14213D",
-    "sidebar_hover": "#223660",
-    "sidebar_actif": "#2A4C96",
-    "sidebar_texte": "#C7D4EF",
-    "accent": "#2F6FED",
-    "accent_fonce": "#2258C4",
-    "succes": "#1E9E62",
-    "danger": "#D64545",
-    "attention": "#E8A33D",
-    "bordure": "#D8E1F0",
-    "stripe": "#F0F4FB",
-    "or": "#F6C445",
-    "argent": "#C7CEDB",
-    "bronze": "#D9956B",
+PALETTES = {
+    "sombre": {
+        "fond": "#0B1220",
+        "panneau": "#131C2E",
+        "panneau_bord": "#24314C",
+        "texte": "#E8EDF7",
+        "texte_faible": "#8D9BB8",
+        "sidebar": "#0F1727",
+        "sidebar_hover": "#1B2942",
+        "sidebar_actif": "#26375C",
+        "sidebar_texte": "#B7C4DC",
+        "accent": "#6C7BFF",
+        "accent_fonce": "#4F5DE4",
+        "accent_doux": "#232F55",
+        "succes": "#2DD4A7",
+        "danger": "#FF6B7A",
+        "attention": "#F5B841",
+        "bordure": "#24314C",
+        "stripe": "#182238",
+        "chrome": "#0D1524",
+        "or": "#F5C542",
+        "argent": "#B9C2D4",
+        "bronze": "#D08B5B",
+    },
+    "clair": {
+        "fond": "#F1F4FA",
+        "panneau": "#FFFFFF",
+        "panneau_bord": "#DCE3F0",
+        "texte": "#1B2B4B",
+        "texte_faible": "#64748B",
+        "sidebar": "#111C33",
+        "sidebar_hover": "#22345A",
+        "sidebar_actif": "#2E4372",
+        "sidebar_texte": "#C3CFE6",
+        "accent": "#4F5DE4",
+        "accent_fonce": "#3B48C4",
+        "accent_doux": "#E6E9FD",
+        "succes": "#12A678",
+        "danger": "#E2445C",
+        "attention": "#D99321",
+        "bordure": "#DCE3F0",
+        "stripe": "#EDF1F9",
+        "chrome": "#1B2742",
+        "or": "#E0A82E",
+        "argent": "#9AA5B8",
+        "bronze": "#B9764A",
+    },
 }
+
+THEME_ACTUEL = "sombre"
+COULEURS = dict(PALETTES[THEME_ACTUEL])
+
+
+def activer_theme(nom):
+    """Bascule le thème courant (« sombre » ou « clair »)."""
+    global THEME_ACTUEL
+    if nom not in PALETTES:
+        raise ValueError(f"Thème inconnu : {nom}")
+    THEME_ACTUEL = nom
+    COULEURS.clear()
+    COULEURS.update(PALETTES[nom])
+    return COULEURS
+
+
+def _famille_police():
+    familles = set()
+    try:
+        familles = set(tkfont.families())
+    except Exception:
+        return ""
+    for candidate in ("Segoe UI", "DejaVu Sans", "Liberation Sans", "Helvetica"):
+        if candidate in familles:
+            return candidate
+    return ""
 
 
 _FAMILLE = None  # None = pas encore détectée
@@ -65,64 +125,93 @@ def police(taille=10, gras=False):
 
 
 def appliquer_styles():
-    """Configure les styles ttk de l'application."""
+    """Configure les styles ttk de l'application selon le thème courant."""
     style = ttk.Style()
     try:
         style.theme_use("clam")
     except tk.TclError:
         pass
 
-    fond = COULEURS["fond"]
-    texte = COULEURS["texte"]
-    faible = COULEURS["texte_faible"]
-
-    style.configure(".", font=police(10), background=fond, foreground=texte)
-    style.configure("TFrame", background=fond)
-    style.configure("Pan.TFrame", background=COULEURS["panneau"])
-    style.configure("TLabel", background=fond, foreground=texte)
-    style.configure("Pan.TLabel", background=COULEURS["panneau"], foreground=texte)
-    style.configure("Faible.TLabel", background=fond, foreground=faible)
-    style.configure("Faible.Pan.TLabel", background=COULEURS["panneau"], foreground=faible)
-    style.configure("Titre.TLabel", font=police(19, True), background=fond, foreground=texte)
+    c = COULEURS
+    style.configure(".", font=police(10), background=c["fond"], foreground=c["texte"])
+    style.configure("TFrame", background=c["fond"])
+    style.configure("Pan.TFrame", background=c["panneau"])
+    style.configure("TLabel", background=c["fond"], foreground=c["texte"])
+    style.configure("Pan.TLabel", background=c["panneau"], foreground=c["texte"])
+    style.configure("Faible.TLabel", background=c["fond"], foreground=c["texte_faible"])
     style.configure(
-        "SousTitre.TLabel", font=police(10), background=fond, foreground=faible
+        "Faible.Pan.TLabel", background=c["panneau"], foreground=c["texte_faible"]
+    )
+    style.configure(
+        "Titre.TLabel", font=police(19, True), background=c["fond"], foreground=c["texte"]
+    )
+    style.configure(
+        "SousTitre.TLabel", font=police(10), background=c["fond"], foreground=c["texte_faible"]
     )
 
-    # Champs de formulaire
-    style.configure("TEntry", fieldbackground="white", foreground=texte, padding=5)
-    style.map("TEntry", bordercolor=[("focus", COULEURS["accent"])])
-    style.configure("TCombobox", fieldbackground="white", foreground=texte, padding=4)
+    # Champs de formulaire (aplats sombres, focus accent)
+    style.configure(
+        "TEntry",
+        fieldbackground=c["panneau"],
+        foreground=c["texte"],
+        insertcolor=c["texte"],
+        bordercolor=c["panneau_bord"],
+        lightcolor=c["panneau_bord"],
+        darkcolor=c["panneau_bord"],
+        padding=6,
+    )
+    style.map(
+        "TEntry",
+        bordercolor=[("focus", c["accent"])],
+        lightcolor=[("focus", c["accent"])],
+        darkcolor=[("focus", c["accent"])],
+    )
+    style.configure(
+        "TCombobox",
+        fieldbackground=c["panneau"],
+        background=c["panneau_bord"],
+        foreground=c["texte"],
+        arrowcolor=c["texte_faible"],
+        bordercolor=c["panneau_bord"],
+        padding=5,
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", c["panneau"])],
+        foreground=[("readonly", c["texte"])],
+        arrowcolor=[("focus", c["accent"])],
+    )
 
-    # Tableaux
+    # Tableaux : lignes hautes, sans bordure, sélection accentuée
     style.configure(
         "Treeview",
-        background="white",
-        fieldbackground="white",
-        foreground=texte,
-        rowheight=30,
+        background=c["panneau"],
+        fieldbackground=c["panneau"],
+        foreground=c["texte"],
+        rowheight=38,
         font=police(10),
         borderwidth=0,
     )
     style.configure(
         "Treeview.Heading",
-        font=police(10, True),
-        background="#E7EDF8",
-        foreground=texte,
+        font=police(9, True),
+        background=c["fond"],
+        foreground=c["texte_faible"],
         relief="flat",
-        padding=6,
+        padding=10,
     )
     style.map(
         "Treeview",
-        background=[("selected", COULEURS["accent"])],
+        background=[("selected", c["accent"])],
         foreground=[("selected", "white")],
     )
-    style.map("Treeview.Heading", background=[("active", "#D7E1F4")])
+    style.map("Treeview.Heading", background=[("active", c["stripe"])])
 
-    # Barre de défilement
+    # Barre de défilement discrète
     style.configure(
         "Vertical.TScrollbar",
-        background=COULEURS["bordure"],
-        troughcolor=fond,
+        background=c["panneau_bord"],
+        troughcolor=c["fond"],
         borderwidth=0,
         arrowsize=12,
     )
