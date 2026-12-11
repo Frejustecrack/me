@@ -148,6 +148,7 @@ class Application(tk.Tk):
         self._cadre_vue = tk.Frame(self._zone_vue, bg=COULEURS["fond"])
         self._cadre_vue.pack(fill="both", expand=True)
         vue = VUES[nom](self._cadre_vue, self, **parametres)
+        vue.pack(fill="both", expand=True)
         self.vue_courante = nom
 
         libelles = dict(LIBELLES_NAVIGATION)

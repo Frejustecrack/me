@@ -56,7 +56,7 @@ python -m gestnotes_app
 ## 🧪 Tests unitaires
 
 ```bash
-pytest -v                                              # 187 tests
+pytest -v                                              # 188 tests
 pytest --cov=gestnotes --cov-branch --cov-report=term-missing
 pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
 ```
