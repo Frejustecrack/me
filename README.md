@@ -56,18 +56,33 @@ python -m gestnotes_app
 ## 🧪 Tests unitaires
 
 ```bash
-pytest -v                                              # 188 tests
+pytest -v                                              # 247 tests
 pytest --cov=gestnotes --cov-branch --cov-report=term-missing
 pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
 ```
 
-- `tests/test_cas_utilisation.py` : **32 parcours de bout en bout** (premier
-  lancement, saisie des notes, bulletins, classement, exports, persistance,
-  cas limites) — la même couche que les vues de l'interface utilisent.
-- Couverture : **100 %** sur le coeur métier `gestnotes/`, **99 %** en incluant
-  les couches données (`storage`) et services.
-- `tests/test_gui_smoke.py` vérifie aussi la fenêtre principale
-  (ignoré automatiquement si tkinter ou l'affichage manque).
+### Organisation de la suite
+
+| Fichier | Rôle |
+|---------|------|
+| `tests/test_notes.py` … `test_bulletin.py` | Tests unitaires des règles **R1 à R8** (bornes, cas limites, non-régression des 8 défauts) |
+| `tests/test_services.py` | Services : statistiques, classement, exports, mail simulé |
+| `tests/test_cas_utilisation.py` | **35 parcours de bout en bout** (premier lancement, saisie, bulletins, classement, exports, persistance, cas limites) |
+| `tests/test_tableaux.py` | Régression Python 3.14 (tags de tableau) |
+| `tests/test_structure_gui.py` | Structure de l'interface (faux tkinter) : chaque widget doit être affiché |
+| `tests/test_interactions_gui.py` | **Clic par clic** : tous les boutons de chaque vue, effets vérifiés sur les données |
+| `tests/test_robustesse.py` | Chemins d'erreur : fichier corrompu, sauvegarde impossible, saisies invalides, thème de secours |
+| `tests/test_gui_smoke.py` | Fenêtre réelle (ignoré automatiquement sans affichage) |
+
+### Couverture
+
+- **100 %** (instructions et branches) sur le coeur métier `gestnotes/`,
+  les services, la persistance, les widgets, le thème et les vues
+  Accueil/Application — **14 modules à 100 %**.
+- **95 %** global en incluant les vues riches (Notes & UE, Bulletins…),
+  dont les branches restantes sont des garde-fous défensifs.
+- L'interface est testée **sans écran** grâce à un faux tkinter qui
+  enregistre widgets et commandes de boutons.
 
 ## 🗂 Organisation
 
@@ -87,15 +102,18 @@ tests/                     tests unitaires (pytest)
 RAPPORT_ANOMALIES.md       les 8 défauts du code initial, trouvés et corrigés
 ```
 
-## 📐 Règles du cahier des charges
+## 📐 Grille de conformité du cahier des charges
 
-| Règle | Objet |
-|-------|-------|
-| R1 | Note = nombre entre 0 et 20 **bornes incluses** |
-| R2 | Moyenne pondérée, listes non vides de même longueur, coefficients > 0 |
-| R3 | Mention : Ajourné / Passable / Assez bien / Bien / Très bien |
-| R4 | Matricule `ETU` + 6 chiffres, nom non vide (espaces ignorés) |
-| R5 | UE validée : moyenne ≥ 10 et aucune note **strictement** < 5 |
-| R6 | Semestre : moyenne pondérée par crédits, validation ≥ 10 avec UE ≥ 8 |
-| R7 | Classement : ex aequo même rang, rang suivant sauté |
-| R8 | Bulletin : 5 champs, envoi e-mail unique, `False` sans e-mail |
+| Règle | Objet | Défaut du TP corrigé | Verrouillé par |
+|-------|-------|----------------------|----------------|
+| R1 | Note = nombre entre 0 et 20 **bornes incluses** | note 20 refusée | `test_notes.py` (bornes) |
+| R2 | Moyenne pondérée, listes non vides de même longueur, coefficients > 0 | listes vides, longueurs tronquées, TypeError | `test_notes.py` (R2) |
+| R3 | Mention : Ajourné / Passable / Assez bien / Bien / Très bien | 12 → « Passable » | `test_notes.py` (R3) |
+| R4 | Matricule `ETU` + 6 chiffres, nom non vide (espaces ignorés) | matricule non ancré, nom d'espaces | `test_etudiant.py` |
+| R5 | UE validée : moyenne ≥ 10 et aucune note **strictement** < 5 | note 5 éliminatoire | `test_ue.py` |
+| R6 | Semestre : moyenne pondérée par crédits, validation ≥ 10 avec UE ≥ 8 | *(conforme)* | `test_semestre.py` |
+| R7 | Classement : ex aequo même rang, rang suivant sauté | rangs 1,2,3,4 | `test_bulletin.py` (R7) |
+| R8 | Bulletin : 5 champs, envoi e-mail unique, `False` sans e-mail | *(conforme)* | `test_bulletin.py` (R8) |
+
+Chaque correction est verrouillée par au moins un test de non-régression ;
+le détail est dans [`RAPPORT_ANOMALIES.md`](RAPPORT_ANOMALIES.md).
