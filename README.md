@@ -56,12 +56,16 @@ python -m gestnotes_app
 ## 🧪 Tests unitaires
 
 ```bash
-pytest -v                                              # 152 tests
+pytest -v                                              # 187 tests
 pytest --cov=gestnotes --cov-branch --cov-report=term-missing
 pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
 ```
 
-- Couverture du coeur métier `gestnotes/` : **100 %** (instructions et branches).
+- `tests/test_cas_utilisation.py` : **32 parcours de bout en bout** (premier
+  lancement, saisie des notes, bulletins, classement, exports, persistance,
+  cas limites) — la même couche que les vues de l'interface utilisent.
+- Couverture : **100 %** sur le coeur métier `gestnotes/`, **99 %** en incluant
+  les couches données (`storage`) et services.
 - `tests/test_gui_smoke.py` vérifie aussi la fenêtre principale
   (ignoré automatiquement si tkinter ou l'affichage manque).
 
