@@ -29,22 +29,39 @@ COULEURS = {
 }
 
 
-def _famille_police():
-    familles = set(tkfont.families())
+_FAMILLE = None  # None = pas encore détectée
+
+
+def famille_police():
+    """Famille de police disponible, détectée paresseusement.
+
+    L'appel à `tkfont.families()` exige une fenêtre racine (stricte depuis
+    Python 3.14) : la détection est donc différée au premier appel de
+    `police()`, qui intervient toujours après la création de la fenêtre.
+    """
+    global _FAMILLE
+    if _FAMILLE is not None:
+        return _FAMILLE
+    try:
+        familles = set(tkfont.families())
+    except Exception:
+        return ""  # fenêtre pas encore créée : on réessaiera au prochain appel
+    trouvee = ""
     for candidate in ("Segoe UI", "DejaVu Sans", "Liberation Sans", "Helvetica"):
         if candidate in familles:
-            return candidate
-    return "TkDefaultFont"
-
-
-FAMILLE = _famille_police()
+            trouvee = candidate
+            break
+    _FAMILLE = trouvee
+    return trouvee
 
 
 def police(taille=10, gras=False):
     """Retourne une police du thème."""
-    return tkfont.Font(
-        family=FAMILLE, size=taille, weight="bold" if gras else "normal"
-    )
+    options = {"size": taille, "weight": "bold" if gras else "normal"}
+    famille = famille_police()
+    if famille:
+        options["family"] = famille
+    return tkfont.Font(**options)
 
 
 def appliquer_styles():
