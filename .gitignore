@@ -1,0 +1,10 @@
+# Environnements et caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Données utilisateur de l'application (créées au premier lancement)
+data/
