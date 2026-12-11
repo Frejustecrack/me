@@ -1,1 +1,97 @@
-# me
+# GestNotes v2 — Application de bureau de gestion des notes
+
+**GestNotes** est une application de gestion des notes d'une université :
+gestion des étudiants, saisie des EC / UE / coefficients, calcul automatique
+des moyennes, mentions, crédits et validations (règles R1 à R8),
+bulletins imprimables et classement de la promotion.
+
+Cette version **v2** est née du TP 1 « Tests unitaires » (UE INF1327) :
+les **8 défauts volontaires** du code initial ont été trouvés par les tests,
+puis **corrigés** (détails dans [`RAPPORT_ANOMALIES.md`](RAPPORT_ANOMALIES.md)),
+et le projet a reçu une **vraie interface de bureau** (tkinter).
+
+## ✨ Fonctionnalités
+
+- **Tableau de bord** — effectif, moyenne de la promotion, taux de réussite,
+  répartition des mentions, aperçu des bulletins.
+- **Étudiants** — recherche, ajout, modification, suppression (validation
+  stricte du matricule `ETU` + 6 chiffres et du nom).
+- **Notes & UE** — arbre Semestre → UE → EC avec saisie des coefficients et
+  notes ; moyenne de l'UE, validation (note éliminatoire < 5), moyenne du
+  semestre et crédits recalculés **en direct**.
+- **Bulletins** — aperçu « papier » du bulletin, publication par e-mail
+  (envoi simulé vers `data/outbox/`), export en fichier texte.
+- **Classement** — rangs par moyenne décroissante, ex aequo au même rang avec
+  saut du rang suivant (15, 12, 12, 10 → 1, 2, 2, 4), export CSV.
+- **Persistance JSON** — toutes les données sont conservées dans
+  `data/donnees.json` (un jeu d'exemple est chargé au premier lancement).
+
+## 🚀 Installation
+
+1. Python **3.10+** requis.
+2. Sur Kali / Debian, installer tkinter pour l'interface :
+
+```bash
+sudo apt install python3-tk
+```
+
+3. Créer un environnement virtuel et installer les dépendances :
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## 💻 Lancer l'application
+
+```bash
+python -m gestnotes_app
+```
+
+> Les données sont enregistrées dans `data/donnees.json`, les e-mails
+> simulés dans `data/outbox/`. Définissez la variable d'environnement
+> `GESTNOTES_DATA` pour changer le dossier de données.
+
+## 🧪 Tests unitaires
+
+```bash
+pytest -v                                              # 136 tests
+pytest --cov=gestnotes --cov-branch --cov-report=term-missing
+pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
+```
+
+- Couverture du coeur métier `gestnotes/` : **100 %** (instructions et branches).
+- `tests/test_gui_smoke.py` vérifie aussi la fenêtre principale
+  (ignoré automatiquement si tkinter ou l'affichage manque).
+
+## 🗂 Organisation
+
+```
+gestnotes/                 coeur métier (règles R1 à R8)
+  notes.py                 R1-R3 : validation des notes, moyenne pondérée, mention
+  etudiant.py              R4 : matricule et nom d'un étudiant
+  ue.py                    R5-R6 : EC, UE, semestre, crédits
+  bulletin.py              R7-R8 : classement (ex aequo) et publication
+gestnotes_app/             application de bureau (tkinter)
+  application.py           fenêtre principale et navigation
+  theme.py, widgets.py     thème visuel et widgets réutilisables
+  storage.py               persistance JSON + jeu de données d'exemple
+  services.py              statistiques, classement, exports, mail simulé
+  views/                   tableau de bord, étudiants, notes & UE, bulletins, classement
+tests/                     tests unitaires (pytest)
+RAPPORT_ANOMALIES.md       les 8 défauts du code initial, trouvés et corrigés
+```
+
+## 📐 Règles du cahier des charges
+
+| Règle | Objet |
+|-------|-------|
+| R1 | Note = nombre entre 0 et 20 **bornes incluses** |
+| R2 | Moyenne pondérée, listes non vides de même longueur, coefficients > 0 |
+| R3 | Mention : Ajourné / Passable / Assez bien / Bien / Très bien |
+| R4 | Matricule `ETU` + 6 chiffres, nom non vide (espaces ignorés) |
+| R5 | UE validée : moyenne ≥ 10 et aucune note **strictement** < 5 |
+| R6 | Semestre : moyenne pondérée par crédits, validation ≥ 10 avec UE ≥ 8 |
+| R7 | Classement : ex aequo même rang, rang suivant sauté |
+| R8 | Bulletin : 5 champs, envoi e-mail unique, `False` sans e-mail |
