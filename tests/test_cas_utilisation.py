@@ -238,7 +238,7 @@ def test_cu8_classement_ex_aequo():
         _etu("ETU000004", "D", semestres=[_sem("S1", ("U1", 6, [("E", 1, 10)]))]),
     )
     lignes = classement_pour_libelle(donnees, "S1")
-    assert [(l["rang"], l["matricule"]) for l in lignes] == [
+    assert [(ligne["rang"], ligne["matricule"]) for ligne in lignes] == [
         (1, "ETU000001"),
         (2, "ETU000002"),
         (2, "ETU000003"),
@@ -257,7 +257,7 @@ def test_cu9_export_csv_reutilisable():
     lignes = list(csv.reader(io.StringIO(texte), delimiter=";"))
     assert lignes[0] == ["rang", "matricule", "nom", "moyenne", "mention", "decision"]
     assert len(lignes) == 6  # en-tête + 5 étudiants
-    assert all(len(l) == 6 for l in lignes)
+    assert all(len(ligne) == 6 for ligne in lignes)
 
 
 def test_cu10_export_texte_bulletin_complet():
@@ -429,7 +429,7 @@ def test_cu17_parcours_complet_enseignant(tmp_path):
 
     # 5. classer la promotion
     lignes = classement_pour_libelle(donnees, "S1")
-    assert [l["nom"] for l in lignes] == ["Kponton Abel", "Zinsou Cara"]
+    assert [ligne["nom"] for ligne in lignes] == ["Kponton Abel", "Zinsou Cara"]
     assert lignes[0]["decision"] == "Validé"
     assert lignes[1]["decision"] == "Non validé"
 
@@ -473,4 +473,21 @@ def test_cu18_classement_ignore_les_semestres_incomplets():
         _etu("ETU000002", "Incomplet", semestres=[{"libelle": "S1", "ues": []}]),
     )
     lignes = classement_pour_libelle(donnees, "S1")
-    assert [l["matricule"] for l in lignes] == ["ETU000001"]
+    assert [ligne["matricule"] for ligne in lignes] == ["ETU000001"]
+
+
+def test_cu18_dossier_de_donnees_par_defaut(monkeypatch):
+    monkeypatch.delenv("GESTNOTES_DATA", raising=False)
+    from gestnotes_app.storage import dossier_donnees
+
+    assert dossier_donnees().name == "data"
+
+
+def test_cu18_libelles_semestres_ignore_les_libelles_vides():
+    donnees = _donnees(
+        _etu(
+            "ETU000001", "X",
+            semestres=[{"libelle": "", "ues": []}, {"ues": []}, _sem("S1", ("U1", 6, [("E", 1, 10)]))],
+        )
+    )
+    assert libelles_semestres(donnees) == ["S1"]

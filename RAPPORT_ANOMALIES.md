@@ -30,7 +30,7 @@ un test de non-régression (voir la colonne « Test »).
 ## Tests associés
 
 ```
-pytest -q                      # 188 tests, tous verts
+pytest -q                      # 247 tests, tous verts
 pytest --cov=gestnotes --cov-branch --cov-report=term-missing
                                # couverture du coeur métier : 100 %
 ```

@@ -1,6 +1,5 @@
 """Tests des règles R7 et R8 : classement et publication du bulletin."""
 
-import pytest
 
 from gestnotes.bulletin import Bulletin, classement
 from gestnotes.etudiant import Etudiant

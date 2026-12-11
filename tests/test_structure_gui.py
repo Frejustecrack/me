@@ -293,8 +293,11 @@ def _descendants(widget):
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture()
-def application(tmp_path, monkeypatch):
+def brancher_faux(monkeypatch):
+    """Installe le faux tkinter dans sys.modules et purge les modules GUI.
+
+    `monkeypatch` restaure automatiquement l'état après le test.
+    """
     fake = _construire_faux_tkinter()
     monkeypatch.setitem(sys.modules, "tkinter", fake)
     monkeypatch.setitem(sys.modules, "tkinter.ttk", fake.ttk)
@@ -302,11 +305,15 @@ def application(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "tkinter.messagebox", fake.messagebox)
     monkeypatch.setitem(sys.modules, "tkinter.simpledialog", fake.simpledialog)
     monkeypatch.setitem(sys.modules, "tkinter.filedialog", fake.filedialog)
-    # forcer la réimportation des modules GUI contre le faux tkinter
     for nom in list(sys.modules):
         if nom.startswith("gestnotes_app"):
             monkeypatch.delitem(sys.modules, nom)
+    return fake
 
+
+@pytest.fixture()
+def application(tmp_path, monkeypatch):
+    brancher_faux(monkeypatch)
     from gestnotes_app.application import Application
 
     return Application(chemin_donnees=tmp_path / "donnees.json")

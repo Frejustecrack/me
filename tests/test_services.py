@@ -210,8 +210,8 @@ def test_libelles_semestres():
 
 def test_classement_pour_libelle_s1():
     lignes = classement_pour_libelle(_mini(), "S1")
-    assert [l["rang"] for l in lignes] == [1, 1, 3]  # ex aequo -> rang 3 sauté
-    assert [l["matricule"] for l in lignes] == ["ETU000001", "ETU000002", "ETU000003"]
+    assert [ligne["rang"] for ligne in lignes] == [1, 1, 3]  # ex aequo -> rang 3 sauté
+    assert [ligne["matricule"] for ligne in lignes] == ["ETU000001", "ETU000002", "ETU000003"]
     assert lignes[0]["decision"] == "Validé"
     assert lignes[2]["decision"] == "Non validé"
     assert lignes[2]["mention"] == "Ajourné"
