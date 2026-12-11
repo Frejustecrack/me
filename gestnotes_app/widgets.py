@@ -3,6 +3,7 @@
 import tkinter as tk
 from tkinter import ttk
 
+from gestnotes_app.tableaux import lignes_alternées  # noqa: F401 (réexport)
 from gestnotes_app.theme import COULEURS, police
 
 
@@ -174,11 +175,3 @@ def tableau(parent, colonnes):
     ascenseur.pack(side="right", fill="y")
     tree.tag_configure("stripe", background=COULEURS["stripe"])
     return cadre, tree
-
-
-def lignes_alternées(tree):
-    """Applique un fond alterné aux lignes d'un tableau."""
-    for index, item in enumerate(tree.get_children()):
-        tags = ("stripe",) if index % 2 else ()
-        actuels = tree.item(item, "tags")
-        tree.item(item, tags=tuple(dict.fromkeys(actuels + tags)))
