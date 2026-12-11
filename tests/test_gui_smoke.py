@@ -37,5 +37,15 @@ def test_navigation_entre_les_vues(application):
     assert application.vue_courante == "classement"
 
 
+def test_vues_sont_affichees(application):
+    """Régression : les vues étaient construites mais jamais pack() -> zone vide."""
+    for nom in ("accueil", "etudiants", "notes", "bulletins", "classement"):
+        vue = application.afficher_vue(nom)
+        application.update_idletasks()
+        assert vue.winfo_manager() != "", f"la vue « {nom} » n'est pas affichée"
+        assert vue.winfo_children(), f"la vue « {nom} » est vide"
+        assert vue.winfo_reqheight() > 1, f"la vue « {nom} » a une hauteur nulle"
+
+
 def test_donnees_exemple_chargees(application):
     assert len(application.donnees["etudiants"]) == len(donnees_exemple()["etudiants"])
