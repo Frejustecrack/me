@@ -1,2 +1,12 @@
+# FB FastWatch — dépendances
+# Python 3.10+ requis. Le GPU n'est pas nécessaire (environnement CPU).
+
+# Appels HTTP (Meta Graph API + Telegram Bot API)
+requests>=2.28
+
+# Tableau de bord
+streamlit>=1.28
+
+# Tests
 pytest>=7.0
 pytest-cov>=4.0
