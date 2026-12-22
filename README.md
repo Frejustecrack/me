@@ -1,41 +1,86 @@
-# GestNotes v2 — Application de bureau de gestion des notes
+# FB FastWatch — Agent intelligent de surveillance des publications Facebook
 
-**GestNotes** est une application de gestion des notes d'une université :
-gestion des étudiants, saisie des EC / UE / coefficients, calcul automatique
-des moyennes, mentions, crédits et validations (règles R1 à R8),
-bulletins imprimables et classement de la promotion.
+**Version :** 1.0 · **Date :** 22 décembre 2026
+**Type :** application de surveillance et de notification en temps réel
+**Plateforme cible :** Facebook (Page publique) · **Environnements :** Google Colab, VPS ou serveur local
 
-Cette version **v2** est née du TP 1 « Tests unitaires » (UE INF1327) :
-les **8 défauts volontaires** du code initial ont été trouvés par les tests,
-puis **corrigés** (détails dans [`RAPPORT_ANOMALIES.md`](RAPPORT_ANOMALIES.md)),
-et le projet a reçu une **vraie interface de bureau** (tkinter).
+FB FastWatch surveille une Page Facebook pour détecter ses **nouvelles
+publications le plus vite possible** et vous en informer immédiatement sur
+**Telegram**, avec le lien direct vers la publication. Objectif : être parmi
+les premiers à réagir (concours, commentaires rapides).
+
+---
 
 ## ✨ Fonctionnalités
 
-- **Tableau de bord** — effectif, moyenne de la promotion, taux de réussite,
-  répartition des mentions, aperçu des bulletins.
-- **Étudiants** — recherche, ajout, modification, suppression (validation
-  stricte du matricule `ETU` + 6 chiffres et du nom).
-- **Notes & UE** — arbre Semestre → UE → EC avec saisie des coefficients et
-  notes ; moyenne de l'UE, validation (note éliminatoire < 5), moyenne du
-  semestre et crédits recalculés **en direct**.
-- **Bulletins** — aperçu « papier » du bulletin, publication par e-mail
-  (envoi simulé vers `data/outbox/`), export en fichier texte.
-- **Classement** — rangs par moyenne décroissante, ex aequo au même rang avec
-  saut du rang suivant (15, 12, 12, 10 → 1, 2, 2, 4), export CSV.
-- **Persistance JSON** — toutes les données sont conservées dans
-  `data/donnees.json` (un jeu d'exemple est chargé au premier lancement).
+| Section du cahier des charges | Implémentation |
+|---|---|
+| **3.1 Surveillance** | Interrogation Meta Graph API (`/posts` puis `/feed`), détection des nouveautés, **dédoublonnage** via contrainte SQLite `UNIQUE`, lien + date de publication, historique complet |
+| **3.2 Notifications** | Telegram Bot API : lien direct, **heure de détection**, extrait du message, **signalement des erreurs** de surveillance |
+| **3.3 Module de réaction** | Commentaire **prédéfini ou personnalisé**, ouverture rapide de la publication, **validation humaine** avant publication (manuel ou via l'API Graph avec les permissions Meta appropriées) |
+| **3.4 Tableau de bord** | État actif/arrêté, Page surveillée, nombre de publications, dernière publication, historique des alertes, erreurs, **délai détection → notification** (Streamlit) |
+| **5 Google Colab** | Notebook dédié : installation, secrets, init BDD, démarrage/arrêt, journaux, **restauration de l'historique** — reprise automatique après interruption |
+| **6 Fréquence** | Configurable : **15 / 30 / 60 s** (ou tout intervalle ≥ 5 s) ; **Webhooks Meta** supportés (`handle_webhook`) |
+| **7 Sécurité** | Identifiants **uniquement** en variables d'environnement ou **Secrets Colab** — jamais dans le code ; jetons masqués dans les journaux et le dashboard |
 
-## 🚀 Installation
+## 🏗 Architecture
 
-1. Python **3.10+** requis.
-2. Sur Kali / Debian, installer tkinter pour l'interface :
-
-```bash
-sudo apt install python3-tk
+```
+Facebook / Meta API  ──►  Module de surveillance (facebook_monitor)
+                                │
+                                ▼
+                    Détection d'une nouvelle publication (post_detector)
+                                │
+                                ▼
+                    Vérification des doublons + enregistrement SQLite (database)
+                                │
+                                ▼
+                    Module de notification Telegram (notification)
+                                │
+                                ▼
+                    Ouverture rapide de la publication (comment_manager)
+                                │
+                                ▼
+                    Commentaire préparé + validation humaine
 ```
 
-3. Créer un environnement virtuel et installer les dépendances :
+## 📂 Organisation du projet
+
+```
+FB-FastWatch/
+│
+├── notebook/
+│   └── FB_FastWatch_Colab.ipynb     # exécution Google Colab
+│
+├── src/
+│   ├── config.py                    # config (env / secrets Colab) + validation
+│   ├── facebook_monitor.py          # surveillance Meta Graph API + webhooks
+│   ├── post_detector.py             # détection, dédoublonnage, boucle
+│   ├── notification.py              # alertes Telegram
+│   ├── database.py                 # historique SQLite (posts, alertes, erreurs)
+│   ├── comment_manager.py           # module de réaction (validation humaine)
+│   ├── dashboard.py                 # tableau de bord Streamlit
+│   ├── __main__.py                  # CLI : run / once / status / check
+│   └── __init__.py
+│
+├── database/
+│   └── history.db                  # créé à l'exécution (ignoré par git)
+│
+├── logs/
+│   └── application.log             # journal d'exécution (ignoré par git)
+│
+├── tests/                          # 403 tests (voir § Tests)
+│   ├── conftest.py
+│   ├── test_detector.py  test_database.py  test_config.py
+│   ├── test_monitor.py   test_notification.py  test_comment_manager.py
+│   ├── test_dashboard.py test_cli.py  test_integration.py
+│
+├── requirements.txt
+├── .env.example                    # modèle de configuration (jamais de secrets)
+└── README.md
+```
+
+## 🚀 Installation
 
 ```bash
 python3 -m venv .venv
@@ -43,91 +88,119 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## 💻 Lancer l'application
+Python **3.10+** requis. **GPU non nécessaire** — environnement CPU suffisant.
+
+## ⚙️ Configuration (jamais d'identifiants dans le code)
+
+Copiez `.env.example` vers `.env` et renseignez vos valeurs, **ou** utilisez
+les variables d'environnement, **ou** — sur Colab — les **Secrets** :
+
+| Variable | Rôle |
+|---|---|
+| `FB_PAGE_ID` | Identifiant de la Page (défaut : `100093998385846`) |
+| `META_ACCESS_TOKEN` | Jeton Meta Graph API (accès aux publications) |
+| `TELEGRAM_BOT_TOKEN` | Jeton du bot Telegram (@BotFather) |
+| `TELEGRAM_CHAT_ID` | Chat destinataire des alertes |
+| `FB_INTERVAL` | Fréquence : `15`, `30`, `60`… (secondes) |
+| `FB_DEFAULT_COMMENT` | Commentaire prédéfini du module de réaction |
+| `FB_DB_PATH` / `FB_LOG_PATH` | Chemins BDD / journaux |
+
+> 🔐 Les jetons sont **masqués** dans `status`, le dashboard et les alertes.
+> Ne commitez jamais un fichier `.gitignore`-exclu `.env`.
+
+## 💻 Utilisation
+
+### CLI (local / VPS)
 
 ```bash
-python -m gestnotes_app
+python -m src check      # vérifie l'accès Page + Telegram
+python -m src run        # démarre la surveillance (Ctrl+C pour arrêter)
+python -m src run --interval 15 --once   # un cycle à 15 s puis exit
+python -m src status     # état du système (JSON)
+python -m src once       # un cycle détection + notification
+python -m src dashboard  # tableau de bord Streamlit
 ```
 
-> Les données sont enregistrées dans `data/donnees.json`, les e-mails
-> simulés dans `data/outbox/`. Définissez la variable d'environnement
-> `GESTNOTES_DATA` pour changer le dossier de données.
+### Google Colab
 
-### Interface moderne
+1. Ouvrez `notebook/FB_FastWatch_Colab.ipynb` dans Colab ;
+2. ajoutez les **Secrets** (`META_ACCESS_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) ;
+3. exécutez les cellules dans l'ordre (installation → config → vérification → surveillance) ;
+4. la cellule **8** sauvegarde/restaure l'historique sur Google Drive.
 
-- **Chrome sans bordure** : barre de titre personnalisée avec logo, horloge
-  en direct, boutons réduire / agrandir / fermer, glisser-déposer de la
-  fenêtre, double-clic pour agrandir.
-- **Sidebar à icônes** dessinées sur canvas (aucune dépendance externe),
-  boutons de navigation avec survol animé, compteur d'étudiants.
-- **Thème sombre par défaut** avec bascule instantanée vers le thème clair ;
-  le choix est mémorisé dans `data/preferences.json`.
-- **Cartes de statistiques animées**, badges de mention, barre d'état
-  horodatée, formulaires modernisés.
+> ⚠️ Colab n'est pas permanent : à la fin de la session, le notebook
+> **reprend son historique** au redémarrage (SQLite). Pour de la veille 24/7,
+> migrez sur un VPS avec la **même** commande `python -m src run`.
 
-## 🧪 Tests unitaires
+### Tableau de bord
 
 ```bash
-pytest -v                                              # 257 tests (253 sans écran)
-pytest --cov=gestnotes --cov-branch --cov-report=term-missing
-pytest --cov=gestnotes --cov-branch --cov-report=html  # rapport htmlcov/
+streamlit run src/dashboard.py
 ```
 
-### Organisation de la suite
+Affiche : état du système, Page surveillée, publications détectées, dernière
+publication, historique des alertes, erreurs, délai détection → notification.
 
-| Fichier | Rôle |
-|---------|------|
-| `tests/test_notes.py` … `test_bulletin.py` | Tests unitaires des règles **R1 à R8** (bornes, cas limites, non-régression des 8 défauts) |
-| `tests/test_services.py` | Services : statistiques, classement, exports, mail simulé |
-| `tests/test_cas_utilisation.py` | **37 parcours de bout en bout** (premier lancement, saisie, bulletins, classement, exports, persistance, cas limites) |
-| `tests/test_tableaux.py` | Régression Python 3.14 (tags de tableau) |
-| `tests/test_structure_gui.py` | Structure de l'interface (faux tkinter) : chaque widget doit être affiché |
-| `tests/test_interactions_gui.py` | **Clic par clic** : tous les boutons de chaque vue, effets vérifiés sur les données |
-| `tests/test_ui_moderne.py` | Interface moderne : thème sombre/clair et sa persistance, chrome sans cadre, horloge, animations |
-| `tests/test_robustesse.py` | Chemins d'erreur : fichier corrompu, sauvegarde impossible, saisies invalides, thème de secours |
-| `tests/test_gui_smoke.py` | Fenêtre réelle (ignoré automatiquement sans affichage) |
+## 🧪 Tests
 
-### Couverture
-
-- **100 %** (instructions et branches) sur le coeur métier `gestnotes/`,
-  les services, le stockage, les tableaux, les widgets et les vues
-  Accueil — **11 modules à 100 %**.
-- **92 %** global en incluant l'interface (chrome, icônes, vues riches),
-  dont les branches restantes sont des garde-fous défensifs et des
-  callbacks graphiques exécutés uniquement sous un vrai affichage.
-- L'interface est testée **sans écran** grâce à un faux tkinter qui
-  enregistre widgets et commandes de boutons.
-
-## 🗂 Organisation
-
-```
-gestnotes/                 coeur métier (règles R1 à R8)
-  notes.py                 R1-R3 : validation des notes, moyenne pondérée, mention
-  etudiant.py              R4 : matricule et nom d'un étudiant
-  ue.py                    R5-R6 : EC, UE, semestre, crédits
-  bulletin.py              R7-R8 : classement (ex aequo) et publication
-gestnotes_app/             application de bureau (tkinter)
-  application.py           fenêtre principale et navigation
-  theme.py, widgets.py     thème visuel et widgets réutilisables
-  storage.py               persistance JSON + jeu de données d'exemple
-  services.py              statistiques, classement, exports, mail simulé
-  views/                   tableau de bord, étudiants, notes & UE, bulletins, classement
-tests/                     tests unitaires (pytest)
-RAPPORT_ANOMALIES.md       les 8 défauts du code initial, trouvés et corrigés
+```bash
+pytest -v                                  # 403 tests
+pytest --cov=src --cov-report=term-missing # couverture 92 %
 ```
 
-## 📐 Grille de conformité du cahier des charges
+| Fichier | Couvre |
+|---|---|
+| `test_detector.py` | détection, doublons, reprise, fréquence 15/30/60 s |
+| `test_database.py` | historique, contrainte UNIQUE, import/export, reprise après interruption |
+| `test_config.py` | validation, secrets masqués, **aucun identifiant en dur** |
+| `test_monitor.py` | Graph API (posts→feed), webhooks, erreurs API, état active/stopped |
+| `test_notification.py` | format des alertes (lien + heure), refus Telegram, erreurs signalées |
+| `test_comment_manager.py` | brouillon, validation humaine, publication manuelle/API |
+| `test_dashboard.py` | métriques du tableau de bord (sans affichage réel) |
+| `test_cli.py` | commandes `run / once / status / check` |
+| `test_integration.py` | chaîne complète **API → détection → SQLite → Telegram** (critères §10) |
 
-| Règle | Objet | Défaut du TP corrigé | Verrouillé par |
-|-------|-------|----------------------|----------------|
-| R1 | Note = nombre entre 0 et 20 **bornes incluses** | note 20 refusée | `test_notes.py` (bornes) |
-| R2 | Moyenne pondérée, listes non vides de même longueur, coefficients > 0 | listes vides, longueurs tronquées, TypeError | `test_notes.py` (R2) |
-| R3 | Mention : Ajourné / Passable / Assez bien / Bien / Très bien | 12 → « Passable » | `test_notes.py` (R3) |
-| R4 | Matricule `ETU` + 6 chiffres, nom non vide (espaces ignorés) | matricule non ancré, nom d'espaces | `test_etudiant.py` |
-| R5 | UE validée : moyenne ≥ 10 et aucune note **strictement** < 5 | note 5 éliminatoire | `test_ue.py` |
-| R6 | Semestre : moyenne pondérée par crédits, validation ≥ 10 avec UE ≥ 8 | *(conforme)* | `test_semestre.py` |
-| R7 | Classement : ex aequo même rang, rang suivant sauté | rangs 1,2,3,4 | `test_bulletin.py` (R7) |
-| R8 | Bulletin : 5 champs, envoi e-mail unique, `False` sans e-mail | *(conforme)* | `test_bulletin.py` (R8) |
+## 📐 Grille de conformité — critères de réussite (§10)
 
-Chaque correction est verrouillée par au moins un test de non-régression ;
-le détail est dans [`RAPPORT_ANOMALIES.md`](RAPPORT_ANOMALIES.md).
+| # | Critère | Verrouillé par |
+|---|---|---|
+| 1 | Surveille la Page avec accès autorisé | `test_monitor.py::test_check_access_success` |
+| 2 | Détecte correctement les nouvelles publications | `test_detector.py`, `test_integration.py` |
+| 3 | Notification contenant le lien du post | `test_integration.py::test_notification_contains_link_and_time` |
+| 4 | Évite les notifications répétées | `test_integration.py::test_no_duplicate_notifications_across_cycles` |
+| 5 | Conserve un historique | `test_database.py::test_reprise_apres_interruption` |
+| 6 | Fonctionne dans Google Colab | `notebook/FB_FastWatch_Colab.ipynb`, `test_integration.py::test_colab_*` |
+| 7 | Migrable vers un VPS sans réécriture | même `python -m src run`, config par variables d'environnement |
+
+## 🔒 Sécurité (§7)
+
+- **Aucun identifiant dans le code** — test dédié `test_no_hardcoded_secrets_in_source` ;
+- variables d'environnement ou **Secrets Colab** uniquement ;
+- jetons **masqués** (`redacted()`) dans les journaux, CLI et dashboard ;
+- aucune donnée personnelle stockée en dehors des publications publiques ;
+- **aucun contournement** des protections Facebook : accès via l'API officielle
+  et les Webhooks Meta, respect des conditions d'utilisation ;
+- commentaires uniquement après **validation humaine** (ou API avec les
+  permissions `pages_manage_engagement` sur vos propres Pages).
+
+## 📈 Évolutions futures (§11)
+
+- surveillance de **plusieurs Pages** ;
+- profils de notification multiples ;
+- classification automatique et **détection de concours** ;
+- préparation intelligente de commentaires ;
+- tableau de bord statistiques ;
+- architecture serveur permanente (webhooks + workers).
+
+## 📄 Licence / Usage
+
+Usage personnel compatible avec les conditions d'utilisation de Meta et de
+Telegram. Le mainteneur du dépôt est responsable de l'obtention des jetons
+API légitimes.
+
+---
+
+### 🗂 Projet initial (GestNotes)
+
+Ce dépôt contenait **GestNotes v2** (application de gestion des notes,
+TP tests unitaires UE INF1327) — voir l'historique Git pour cette version.

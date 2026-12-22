@@ -8,3 +8,23 @@ htmlcov/
 
 # Données utilisateur de l'application (créées au premier lancement)
 data/
+
+# --------------------------------------------------------------------------- #
+# FB FastWatch
+# --------------------------------------------------------------------------- #
+
+# Secrets — ne jamais committer (voir .env.example)
+.env
+.env.*
+!.env.example
+
+# Base de données SQLite et journaux (générés à l'exécution)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+logs/*.log
+!database/.gitkeep
+!logs/.gitkeep
+
+# Fichiers Colab générés
+*.ipynb_checkpoints/
